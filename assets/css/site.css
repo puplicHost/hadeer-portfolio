@@ -30,7 +30,7 @@
 @media (min-width:901px){
   /* card sits in the empty space beside the board: right of it in Arabic, left in English */
   .slide.skills-slide{padding:3vh 3vw 9vh}
-  .slide.skills-slide>*{max-width:clamp(480px,44vw,660px);width:clamp(480px,44vw,660px)}
+  .slide.skills-slide>*{max-width:min(75vw,960px);width:min(75vw,960px)}
   .skills-root{padding:2vh 1.6vw}
   .skills-card{max-height:78vh;overflow:hidden}
   /* English: card goes to the left of the board */
