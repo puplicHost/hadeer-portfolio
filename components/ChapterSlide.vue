@@ -150,6 +150,8 @@ onBeforeUnmount(() => {
     :class="[`detail-${props.chapter.kind}`, { reverse: props.chapter.position % 2 === 0 }]"
   >
     <div class="detail-text panel">
+      <BrandStrip :brands="props.brands"
+              :hide-brands="true" />
       <div class="detail-header">
         <div class="detail-num">{{ String(props.chapter.position).padStart(2, '0') }}</div>
         <div>
@@ -199,7 +201,7 @@ onBeforeUnmount(() => {
           :aria-labelledby="`tab-${props.chapter.slug}-story`"
           class="pane fit"
           :class="{ on: tab === 'story' || availableTabs.length <= 1 }"
-          data-max="21"
+          data-max="23"
           data-min="12"
           v-html="tr(props.chapter, 'story_html')"
         />
@@ -213,7 +215,7 @@ onBeforeUnmount(() => {
           :aria-labelledby="`tab-${props.chapter.slug}-skills`"
           class="pane fit"
           :class="{ on: tab === 'skills' }"
-          data-max="17"
+          data-max="19"
           data-min="12"
         >
           <SkillList :skills="props.chapter.skills" :title="skillsTitle" />
@@ -228,7 +230,7 @@ onBeforeUnmount(() => {
           :aria-labelledby="`tab-${props.chapter.slug}-next`"
           class="pane fit"
           :class="{ on: tab === 'next' }"
-          data-max="21"
+          data-max="23"
           data-min="12"
           v-html="tr(props.chapter, 'next_html')"
         />
@@ -250,6 +252,7 @@ onBeforeUnmount(() => {
               :active="props.active && tab === 'work'"
               :wide="props.chapter.slug === 'social'"
               :brands="props.brands"
+              :hide-brands="true"
             />
           </div>
         </div>
@@ -264,6 +267,7 @@ onBeforeUnmount(() => {
         :active="props.active"
         :wide="props.chapter.slug === 'social'"
         :brands="props.brands"
+              :hide-brands="true"
       />
     </div>
   </div>

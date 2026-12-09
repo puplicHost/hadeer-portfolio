@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="detail panel beyond-root">
-    <div class="beyond-card fit" data-max="20" data-min="11">
+    <div class="beyond-card fit" data-max="22" data-min="11">
       <div class="beyond-header">
         <h2>{{ beyondData.title }}</h2>
         <div class="beyond-tagline hl-ladder">{{ beyondData.tagline }}</div>

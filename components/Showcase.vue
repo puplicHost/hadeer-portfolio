@@ -9,10 +9,12 @@ const props = withDefaults(
     active: boolean
     wide?: boolean
     brands?: Brand[]
+    hideBrands?: boolean
   }>(),
   {
     brands: () => [],
     wide: false,
+    hideBrands: false,
   },
 )
 
@@ -153,7 +155,7 @@ onBeforeUnmount(stopTimer)
 <template>
   <!-- Circular Brand Logo Strip -->
   <div
-    v-if="chapterBrands.length > 1"
+    v-if="!props.hideBrands && chapterBrands.length > 1"
     class="brand-logo-strip"
     role="toolbar"
     :aria-label="ts(props.settings, 'brand_section_label') || t('brandSection')"

@@ -91,6 +91,10 @@ const skillsData = computed<SkillsSlideData>(() => {
   }
 })
 
+const subtitleHtml = computed(() =>
+  skillsData.value.subtitle.replace(/(Brief|brief)/g, '<span class="hl-red">$1</span>')
+)
+
 function fitNow() {
   nextTick(() => fitAll(root.value ?? document))
 }
@@ -125,10 +129,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="detail panel skills-root">
-    <div class="skills-card fit" data-max="22" data-min="11">
+    <div class="skills-card fit" data-max="24" data-min="11">
       <div class="skills-header">
         <h2>{{ skillsData.title }}</h2>
-        <p class="skills-subtitle">{{ skillsData.subtitle }}</p>
+        <p class="skills-subtitle" v-html="subtitleHtml" />
         <span class="skills-badge"><bdi dir="ltr">{{ skillsData.years_badge }}</bdi></span>
       </div>
 

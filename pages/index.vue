@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
           :photo-url="profilePhotoUrl"
         />
 
-        <div v-else-if="slide.type === 'cover'" class="cover-content fit" data-max="21" data-min="11">
+        <div v-else-if="slide.type === 'cover'" class="cover-content fit" data-max="23" data-min="11">
           <span class="pre">{{ S('cover_pre') || t('coverPre') }}</span>
           <h1>
             <span class="l1">{{ S('cover_line1') || t('coverLine1') }}</span>
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
         <div
           v-else-if="slide.type === 'final'"
           class="final-content panel fit"
-          data-max="17"
+          data-max="19"
           data-min="12"
         >
           <h2 v-html="S('final_heading_html') || t('finalHeadingHtml')" />
