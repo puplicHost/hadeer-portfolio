@@ -37,7 +37,23 @@ const SKILL_KEYS: Record<string, string> = {
   'Content Audits': 'skillContentAudits',
 }
 
+const SKILL_AR: Record<string, string> = {
+  "Social Media Strategies": "استراتيجيات مواقع التواصل الاجتماعي",
+  "Content Plans & Calendars": "خطط وتقويمات المحتوى",
+  "Audience & Competitor Analysis": "تحليل الجمهور والمنافسين",
+  "Website Content": "محتوى المواقع الإلكترونية",
+  "Social Media Content": "محتوى مواقع التواصل الاجتماعي",
+  "Advertising Campaigns": "الحملات الإعلانية",
+  "Market Research": "بحث السوق",
+  "Competitor Research": "بحث المنافسين",
+  "Content Auditing & Development": "تدقيق المحتوى وتطويره",
+  "Content Ideas & Concepts": "أفكار ومفاهيم المحتوى",
+  "Creative Hooks": "ابتكار الافتتاحيات الجذابة (Hooks)",
+  "Storytelling & Visual Direction": "سرد القصص والتوجيه البصري"
+}
+
 function skillText(value: string): string {
+  if (lang.value === 'ar' && SKILL_AR[value]) return SKILL_AR[value]
   const key = SKILL_KEYS[value]
   return lang.value === 'ar' && key ? t(key) : value
 }
@@ -109,7 +125,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="detail panel skills-root">
-    <div class="skills-card fit" data-max="20" data-min="11">
+    <div class="skills-card fit" data-max="22" data-min="11">
       <div class="skills-header">
         <h2>{{ skillsData.title }}</h2>
         <p class="skills-subtitle">{{ skillsData.subtitle }}</p>

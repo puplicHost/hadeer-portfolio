@@ -288,16 +288,10 @@ function cellToWorld(n: number) {
 
 /** Board h/w derived from the real space between the card and the nav. */
 function mobileBoardRatio() {
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const nav = document.querySelector<HTMLElement>(".nav")?.getBoundingClientRect()
-  const card = document.querySelector<HTMLElement>(".board-hint")?.getBoundingClientRect()
-  const boardWidth = Math.max(1, vw - 24)
-  // Match boardLayoutRect: 3vh gap below the card, 10px above the nav, 4px pad.
-  const available = nav && card
-    ? nav.top - card.bottom - vh * 0.03 - 18
-    : vh * 0.6
-  return Math.min(MOBILE_RATIO_MAX, Math.max(MOBILE_RATIO_MIN, available / boardWidth))
+  const rect = mobileRect()
+  const w = Math.max(1, rect.right - rect.left)
+  const h = Math.max(1, rect.bottom - rect.top)
+  return Math.min(MOBILE_RATIO_MAX, Math.max(MOBILE_RATIO_MIN, h / w))
 }
 
 /** Texture + plane dimensions for the current viewport. */
@@ -370,6 +364,22 @@ function delaysForSlide(index: number): number[] {
   return route.map(() => 0)
 }
 
+let lastCardBottom: number | null = null
+
+function mobileRect() {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const navRect = document.querySelector<HTMLElement>(".nav")?.getBoundingClientRect()
+  const cardRect = document.querySelector<HTMLElement>(".board-hint")?.getBoundingClientRect()
+  if (cardRect) lastCardBottom = cardRect.bottom
+  return {
+    left: 6,
+    right: vw - 6,
+    top: cardRect ? cardRect.bottom + 6 : (lastCardBottom ?? vh * 0.28) + 6,
+    bottom: navRect ? navRect.top - 6 : vh - 80,
+  }
+}
+
 function boardLayoutRect() {
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -383,21 +393,23 @@ function boardLayoutRect() {
   let bottom: number
 
   if (mobile) {
-    left = 8
-    right = vw - 8
-    top = cardRect ? cardRect.bottom + vh * 0.03 : vh * 0.26
-    bottom = navRect ? navRect.top - 10 : vh - 70
+    const r = mobileRect()
+    left = r.left
+    right = r.right
+    top = r.top
+    bottom = r.bottom
+  } else if (props.lang === "en") {
+    // English: card on the left, board on the right.
+    left = cardRect ? cardRect.right + 10 : vw * 0.45
+    right = vw - 10
+    top = Math.max(18, vh * 0.03)
+    bottom = navRect ? navRect.top - 16 : vh - 110
   } else {
-    // Arabic: card on the left, board on the right. English: the reverse.
-    if (document.documentElement.dir === "rtl") {
-      left = cardRect ? cardRect.right + 26 : vw * 0.33
-      right = vw - 26
-    } else {
-      left = 26
-      right = cardRect ? cardRect.left - 26 : vw * 0.67
-    }
-    top = Math.max(24, vh * 0.035)
-    bottom = navRect ? navRect.top - 20 : vh - 90
+    // Arabic: card on the right, board on the left.
+    left = 10
+    right = cardRect ? cardRect.left - 10 : vw * 0.55
+    top = Math.max(18, vh * 0.03)
+    bottom = navRect ? navRect.top - 16 : vh - 110
   }
 
   const pad = 4
@@ -406,7 +418,6 @@ function boardLayoutRect() {
   top += pad
   bottom -= pad
 
-  // Extremely short viewports: fall back to the largest safe rectangle.
   if (right - left < 140) {
     left = mobile ? 6 : vw * 0.33
     right = vw - 6
@@ -467,16 +478,25 @@ function projectBoardBox(
  */
 function fitBoardCamera(): CamPreset {
   const rect = boardLayoutRect()
-  const vw = window.innerWidth
-  const mobile = vw < 900
-  // The card may have just appeared (first entry to the board slide), so make
-  // sure the texture ratio matches the real space before fitting the camera.
+  const mobile = window.innerWidth < 900
+
+  // On desktop the board is allowed to grow a little past the measured rect so
+  // it fills the space beside the card instead of floating in it.
+  if (!mobile) {
+    const cx = (rect.left + rect.right) / 2
+    const cy = (rect.top + rect.bottom) / 2
+    const grow = 1.06
+    rect.left = cx - (cx - rect.left) * grow
+    rect.right = cx + (rect.right - cx) * grow
+    rect.top = cy - (cy - rect.top) * grow
+    rect.bottom = cy + (rect.bottom - cy) * grow
+  }
+
   if (mobile && Math.abs(mobileBoardRatio() - mobileRatio) > 0.001) {
     configureBoard()
     rebuildBoard()
   }
-  // Near top-down with a narrow field of view: the flat board keeps its
-  // proportions instead of being stretched or seen at a steep angle.
+
   const fov = mobile ? 16 : 43
   const elev = THREE.MathUtils.degToRad(mobile ? 87 : 68)
   const target = new THREE.Vector3(0, 0, 0)
@@ -484,33 +504,57 @@ function fitBoardCamera(): CamPreset {
   const rectCy = (rect.top + rect.bottom) / 2
   let dist = 80
 
-  for (let pass = 0; pass < 6; pass++) {
+  if (mobile) {
+    const solveZ = (d: number) => {
+      let lo = -BH
+      let hi = BH
+      const p = new THREE.Vector3()
+      for (let i = 0; i < 22; i++) {
+        const z = (lo + hi) / 2
+        p.set(0, 0, z)
+        if (projectBoardBox(p, d, fov, elev).maxY > rect.bottom - 2) lo = z
+        else hi = z
+      }
+      return (lo + hi) / 2
+    }
     let lo = 4
-    let hi = 320
+    let hi = 900
     for (let i = 0; i < 26; i++) {
-      const mid = (lo + hi) / 2
-      const box = projectBoardBox(target, mid, fov, elev)
-      const fits =
-        box.minX >= rect.left &&
-        box.maxX <= rect.right &&
-        box.minY >= rect.top &&
-        box.maxY <= rect.bottom
-      if (fits) hi = mid
-      else lo = mid
+      const midD = (lo + hi) / 2
+      target.z = solveZ(midD)
+      const box = projectBoardBox(target, midD, fov, elev)
+      const fits = box.minX >= rect.left && box.maxX <= rect.right && box.minY >= rect.top
+      if (fits) hi = midD
+      else lo = midD
     }
     dist = hi
+    target.z = solveZ(dist)
+  } else {
+    for (let pass = 0; pass < 6; pass++) {
+      let lo = 4
+      let hi = 900
+      for (let i = 0; i < 26; i++) {
+        const midD = (lo + hi) / 2
+        const box = projectBoardBox(target, midD, fov, elev)
+        const fits =
+          box.minX >= rect.left &&
+          box.maxX <= rect.right &&
+          box.minY >= rect.top &&
+          box.maxY <= rect.bottom
+        if (fits) hi = midD
+        else lo = midD
+      }
+      dist = hi
 
-    const box = projectBoardBox(target, dist, fov, elev)
-    const bboxW = Math.max(1, box.maxX - box.minX)
-    const bboxH = Math.max(1, box.maxY - box.minY)
-    const cx = (box.minX + box.maxX) / 2
-    const cy = (box.minY + box.maxY) / 2
-    // On phones sit the board low in the rect so there is no dead space above
-    // the nav bar; on desktop keep it centred beside the card.
-    const desiredCy = mobile ? rect.bottom - bboxH / 2 - 2 : rectCy
-    target.x -= (rectCx - cx) * (BW / bboxW)
-    target.z -= (desiredCy - cy) * (BH / bboxH)
-    if (Math.abs(rectCx - cx) < 0.5 && Math.abs(desiredCy - cy) < 0.5) break
+      const box = projectBoardBox(target, dist, fov, elev)
+      const bboxW = Math.max(1, box.maxX - box.minX)
+      const bboxH = Math.max(1, box.maxY - box.minY)
+      const cx = (box.minX + box.maxX) / 2
+      const cy = (box.minY + box.maxY) / 2
+      target.x -= (rectCx - cx) * (BW / bboxW)
+      target.z -= (rectCy - cy) * (BH / bboxH)
+      if (Math.abs(rectCx - cx) < 0.5 && Math.abs(rectCy - cy) < 0.5) break
+    }
   }
 
   const pos = new THREE.Vector3(
@@ -526,35 +570,48 @@ function camFor(index: number): CamPreset {
   const m = isMobile()
   const V = THREE.Vector3
 
+  if (
+    m &&
+    (slide?.type === "portfolio" ||
+      slide?.type === "cover" ||
+      slide?.type === "skills" ||
+      slide?.type === "about")
+  ) {
+    const square =
+      slide.type === "portfolio" ? 1 : slide.type === "cover" ? 4 : slide.type === "skills" ? 8 : 12
+    const fit = fitBoardCamera()
+    const look = fit.look.clone().lerp(cellToWorld(square), 0.22)
+    return { pos: look.clone().add(fit.pos.clone().sub(fit.look)), look, fov: fit.fov }
+  }
+
   if (slide?.type === "portfolio" || slide?.type === "cover") {
     return m
       ? { pos: new V(0, 48, 12), look: new V(0, 0, -1) }
-      : { pos: new V(-2, 38, 16), look: new V(6, 0, 1) }
+      : { pos: new V(-2, 38, 16), look: new V(15, 0, 1) }
   }
 
   if (slide?.type === "skills") {
     return m
       ? { pos: new V(0, 48, 14), look: new V(0, 0, -1) }
-      : { pos: new V(-2, 40, 18), look: new V(2, 0, 0) }
+      : { pos: new V(-2, 40, 18), look: new V(11, 0, 0) }
   }
 
   if (slide?.type === "about") {
     return m
       ? { pos: new V(0, 48, 16), look: new V(0, 0, -2) }
-      : { pos: new V(2, 38, 22), look: new V(0, 0, 0) }
+      : { pos: new V(2, 38, 22), look: new V(9, 0, 0) }
   }
 
   if (slide?.type === "board") {
-    // Frame the whole 10x10 board so it fits between the card and the nav.
     return fitBoardCamera()
   }
 
   const route = routeForSlide(index)
   const a = route[0] ?? 1
   const b = route[route.length - 1] ?? a
-  const center = mid(a, b)
-  const k = m ? 1.25 : 1
-  return { pos: new V(center.x, 21 * k, center.z + 15 * k), look: center }
+  const target = mid(a, b)
+  const scale = m ? 1.25 : 1
+  return { pos: new V(target.x, 21 * scale, target.z + 15 * scale), look: target }
 }
 
 function applySlide(index: number) {

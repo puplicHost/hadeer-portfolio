@@ -56,7 +56,7 @@ const experience = computed(() => ts(props.settings, 'id_tag_1') || t('experienc
       <span class="photo-ribbon photo-ribbon--role">{{ data.role }}</span>
     </div>
 
-    <div class="cover-card-body portfolio-content fit" data-max="17" data-min="12">
+    <div class="cover-card-body portfolio-content fit" data-max="22" data-min="12">
       <h1 class="portfolio-title">{{ data.title }}</h1>
       <div class="portfolio-name">{{ data.name }}</div>
       <div class="portfolio-tags">
